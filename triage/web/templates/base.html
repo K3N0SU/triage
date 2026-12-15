@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Triage{% endblock %} · Triage</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="4" rx="2" fill="currentColor" opacity=".35"/>
+        <rect x="2" y="10" width="14" height="4" rx="2" fill="currentColor" opacity=".65"/>
+        <rect x="2" y="17" width="8" height="4" rx="2" fill="currentColor"/>
+      </svg>
+      <span>Triage</span>
+    </a>
+
+    <nav class="nav">
+      <a href="/" class="{{ 'on' if active == 'overview' }}">Overview</a>
+      <a href="/queues/review" class="{{ 'on' if active == 'review' }}">
+        Needs review {% if review_total %}<span class="count warn">{{ review_total }}</span>{% endif %}
+      </a>
+      <a href="/queues/all" class="{{ 'on' if active == 'all' }}">All tickets</a>
+      <a href="/queues/at-risk" class="{{ 'on' if active == 'at-risk' }}">SLA risk</a>
+    </nav>
+
+    <div class="nav-label">Model</div>
+    <nav class="nav">
+      <a href="/label" class="{{ 'on' if active == 'label' }}">Label next</a>
+      <a href="/clusters" class="{{ 'on' if active == 'clusters' }}">Duplicate clusters</a>
+      <a href="/insights" class="{{ 'on' if active == 'insights' }}">Model health</a>
+      <a href="/audit" class="{{ 'on' if active == 'audit' }}">Audit log</a>
+    </nav>
+
+    <div class="nav-label">Team queues</div>
+    <nav class="nav teams">
+      {% for q in queues %}
+        <a href="/queues/{{ q.team|slug }}" class="{{ 'on' if active == q.team|slug }}">
+          <span class="dot t-{{ q.team|slug }}"></span>
+          <span class="name">{{ q.team }}</span>
+          {% if q.open %}<span class="count{{ ' hot' if q.p1 }}">{{ q.open }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="live" id="live" title="Live updates over WebSocket"><span class="pulse"></span><span class="txt">connecting</span></div>
+      <div>Model <code>{{ model_version }}</code></div>
+      <div><a href="/docs">API reference</a></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="/static/live.js" defer></script>
+</body>
+</html>

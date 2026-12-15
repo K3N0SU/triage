@@ -1,0 +1,66 @@
+{% macro prio(p) -%}
+  <span class="prio prio-{{ (p or 'none')|lower }}">{{ p or '—' }}</span>
+{%- endmacro %}
+
+{% macro sla(t) -%}
+  {% set s = sla_state(t) %}<span class="sla sla-{{ s.cls }}">{{ s.label }}</span>
+{%- endmacro %}
+
+{% macro avatar(name) -%}
+  {% if name %}<span class="who"><span class="avatar">{{ name|initials }}</span>{{ name }}</span>
+  {% else %}<span class="who none">unassigned</span>{% endif %}
+{%- endmacro %}
+
+{% macro team_tag(team) -%}
+  <span class="team-tag"><span class="dot t-{{ team|slug }}"></span>{{ team or '—' }}</span>
+{%- endmacro %}
+
+{% macro conf(value) -%}
+  {% set pct = ((value or 0) * 100)|round|int %}
+  <span class="conf {{ 'lo' if pct < 40 else ('mid' if pct < 60 else 'hi') }}" title="model confidence {{ pct }}%">
+    <span class="bar"><span style="width: {{ pct }}%"></span></span>{{ pct }}%
+  </span>
+{%- endmacro %}
+
+{% macro ticket_table(tickets, show_team=True) -%}
+<table class="tickets">
+  <thead>
+    <tr>
+      <th class="w-prio">Pri</th>
+      <th>Ticket</th>
+      {% if show_team %}<th>Team</th>{% endif %}
+      <th>Category</th>
+      <th>Team conf.</th>
+      <th>Assignee</th>
+      <th>SLA</th>
+      <th class="right">Age</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr data-ticket="{{ t.id }}" class="{{ 'is-resolved' if t.status == 'resolved' }}">
+      <td>{{ prio(t.priority) }}</td>
+      <td class="subject">
+        <a href="/tickets/{{ t.id }}"><span class="tid">#{{ t.id }}</span> {{ t.subject }}</a>
+        <div class="meta">
+          <span class="src src-{{ t.source }}">{{ t.source }}</span>
+          {% if t.status == 'review' %}<span class="chip review">needs review</span>{% endif %}
+          {% if t.duplicate_of_id %}<span class="chip dup">duplicate of #{{ t.duplicate_of_id }}</span>{% endif %}
+          {% for tag in (t.routing or {}).get('tags', []) if tag != 'duplicate' %}<span class="chip">{{ tag }}</span>{% endfor %}
+          {% if t.overridden %}<span class="chip human">re-routed</span>{% endif %}
+          {% if t.language and t.language not in ('en', 'unknown') %}<span class="chip lang">{{ t.language }}</span>{% endif %}
+        </div>
+      </td>
+      {% if show_team %}<td>{{ team_tag(t.team) }}</td>{% endif %}
+      <td class="muted">{{ t.category or '—' }}</td>
+      <td>{{ conf(((t.predicted or {}).get('team') or {}).get('confidence')) }}</td>
+      <td>{{ avatar(t.assignee) }}</td>
+      <td>{{ sla(t) }}</td>
+      <td class="right muted nowrap">{{ t.created_at|reltime }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="empty">No tickets here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}

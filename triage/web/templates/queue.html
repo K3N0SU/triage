@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ticket_table, team_tag %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{% if team %}{{ team_tag(team) }}{% else %}{{ title }}{% endif %}</h1>
+    <p class="sub">
+      {% if team_config %}
+        {{ team_config.strategy|replace('_', ' ') }} across {{ team_config.members|length }} member{{ 's' if team_config.members|length != 1 }} ·
+        capacity {{ team_config.capacity }} open tickets each
+      {% elif active == 'review' %}
+        The model was not confident about the team. Confirm or re-route each ticket; every decision is stored as a training example.
+      {% else %}
+        Every ticket, sorted by priority and SLA deadline.
+      {% endif %}
+    </p>
+  </div>
+  {% if active != 'review' %}
+  <div class="seg">
+    <a href="?show=open" class="{{ 'on' if show != 'all' }}">Open</a>
+    <a href="?show=all" class="{{ 'on' if show == 'all' }}">Include resolved</a>
+  </div>
+  {% endif %}
+</header>
+
+{% if team_config %}
+<section class="agents">
+  {% for m in team_config.members %}
+    <div class="agent">
+      <span class="avatar">{{ m|initials }}</span>
+      <div><div class="name">{{ m }}</div><div class="muted">{{ load.get(m, 0) }} open / {{ team_config.capacity }}</div></div>
+      <span class="load sm"><span class="t-bg-{{ team|slug }}" style="width: {{ (100 * load.get(m, 0) / team_config.capacity)|round|int }}%"></span></span>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card flush">
+  {{ ticket_table(tickets, show_team=(team is none)) }}
+</section>
+{% endblock %}

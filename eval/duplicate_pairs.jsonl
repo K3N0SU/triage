@@ -1,0 +1,50 @@
+{"a": "Cannot log in after enabling two-factor authentication. The login page rejects my one-time codes with 'Invalid verification code'.", "b": "2FA codes not accepted since I turned on two-factor auth, it keeps saying invalid verification code when I log in", "dup": true}
+{"a": "Dashboard down for our whole team, everyone gets 503 Service Unavailable since 09:40 UTC", "b": "URGENT: dashboard returns 503 for all users in our company since this morning", "dup": true}
+{"a": "Charged twice for the annual Team plan on 2 December, please refund the duplicate charge", "b": "We see two identical charges for our yearly Team subscription this month. One should be refunded.", "dup": true}
+{"a": "Export to CSV produces an empty file with only the header row for large boards", "b": "CSV export of our big roadmap board downloads a file that has only column headers and no cards", "dup": true}
+{"a": "Mobile app crashes every time I open a task that has attachments. iPhone 15, iOS 17.2", "b": "The iOS app closes immediately when opening tasks with attached files", "dup": true}
+{"a": "VPN disconnects every 10 minutes since the GlobalProtect client update to 6.1.3", "b": "After updating GlobalProtect to 6.1.3 my VPN connection drops roughly every ten minutes", "dup": true}
+{"a": "API returns 429 Too Many Requests after about 40 calls although the limit is 600 per minute", "b": "Getting rate limited (HTTP 429) far below the documented 600 requests/minute", "dup": true}
+{"a": "Desktop app 4.3.0 crashes on startup with NullPointerException in SyncManager.start", "b": "Since updating to 4.3.0 the desktop client closes right after launch, log shows NullPointerException at SyncManager", "dup": true}
+{"a": "Webhook deliveries keep retrying forever when our endpoint returns 410 Gone", "b": "Your webhooks are retried endlessly against an endpoint that answers 410, they should stop", "dup": true}
+{"a": "Please change the billing address on our invoices to Lagerstrasse 12, Zurich", "b": "Could you update the invoice address to Lagerstrasse 12 in 8004 Zurich for future invoices?", "dup": true}
+{"a": "Password reset email never arrives, checked spam folder too", "b": "I requested a password reset several times but no reset email shows up, not even in spam", "dup": true}
+{"a": "Sync between desktop app and web stopped working, changes do not show up on the web", "b": "Changes made in the desktop application are no longer synced to the web version", "dup": true}
+{"a": "The printer on the third floor shows paper jam but there is no paper stuck", "b": "Third floor printer keeps reporting a paper jam even though nothing is jammed", "dup": true}
+{"a": "Invoice NW-2026-1187 lists 32 seats but we reduced to 25 seats in November", "b": "Our December invoice still bills 32 seats, we went down to 25 seats on 1 November", "dup": true}
+{"a": "Search returns no results for tasks created today", "b": "Tasks created today do not appear in search results at all", "dup": true}
+{"a": "Slack integration stopped posting notifications to our channel yesterday", "b": "Since yesterday no notifications from the app arrive in our Slack channel anymore", "dup": true}
+{"a": "Our SSO login via Okta fails with SAML response signature invalid", "b": "SAML SSO with Okta broken: error says the response signature is invalid", "dup": true}
+{"a": "Request to return two damaged hardware tokens from order NW-55812 and exchange them", "b": "Two YubiKeys from order NW-55812 arrived cracked, we would like replacements", "dup": true}
+{"a": "Cannot log in after enabling two-factor authentication, codes are rejected", "b": "Nach dem Aktivieren der Zwei-Faktor-Authentifizierung kann ich mich nicht mehr anmelden, die Codes werden abgelehnt", "dup": true, "cross_language": true}
+{"a": "The dashboard is down for all users with error 503", "b": "Das Dashboard ist für alle Benutzer nicht erreichbar, Fehler 503", "dup": true, "cross_language": true}
+{"a": "I was charged twice for my subscription this month, please refund one charge", "b": "Mir wurde mein Abonnement diesen Monat doppelt berechnet, bitte erstatten Sie eine Abbuchung", "dup": true, "cross_language": true}
+{"a": "CSV export downloads an empty file", "b": "Der CSV-Export lädt eine leere Datei herunter", "dup": true, "cross_language": true}
+{"a": "The VPN connection drops every ten minutes", "b": "Die VPN-Verbindung bricht alle zehn Minuten ab", "dup": true, "cross_language": true}
+{"a": "Password reset email does not arrive", "b": "Die E-Mail zum Zurücksetzen des Passworts kommt nicht an", "dup": true, "cross_language": true}
+{"a": "Cannot log in after enabling two-factor authentication", "b": "Cannot log in after changing my email address, it says account not found", "dup": false}
+{"a": "Dashboard down for all users with 503 errors", "b": "Dashboard loads but the charts on it are slow to render", "dup": false}
+{"a": "Charged twice for the annual plan, please refund the duplicate", "b": "Please send me a copy of the invoice for the annual plan", "dup": false}
+{"a": "Export to CSV produces an empty file", "b": "Export to PDF cuts off the last column of the table", "dup": false}
+{"a": "Mobile app crashes when opening tasks with attachments on iOS", "b": "Mobile app on Android does not show push notifications", "dup": false}
+{"a": "VPN disconnects every 10 minutes after the client update", "b": "VPN client asks for my password twice when connecting", "dup": false}
+{"a": "API returns 429 Too Many Requests below the documented limit", "b": "API returns 401 Unauthorized with a freshly generated token", "dup": false}
+{"a": "Desktop app crashes on startup after update to 4.3.0", "b": "Desktop app uses 100% CPU when idle after update to 4.3.0", "dup": false}
+{"a": "Webhook retried forever when endpoint returns 410", "b": "Webhook payload is missing the assignee field", "dup": false}
+{"a": "Change the billing address on our invoices", "b": "Change the email address that receives our invoices", "dup": false}
+{"a": "Password reset email never arrives", "b": "Password reset link in the email says it has expired", "dup": false}
+{"a": "Sync between desktop app and web stopped working", "b": "Sync between calendar integration and tasks creates duplicate events", "dup": false}
+{"a": "Printer on the third floor reports a paper jam", "b": "Printer on the third floor prints everything in black and white", "dup": false}
+{"a": "Invoice lists 32 seats but we have 25", "b": "How do I add 5 more seats to our plan?", "dup": false}
+{"a": "Search returns no results for tasks created today", "b": "Search results are not sorted by date", "dup": false}
+{"a": "Slack integration stopped posting notifications", "b": "How do I connect the Microsoft Teams integration?", "dup": false}
+{"a": "SSO login via Okta fails with SAML signature error", "b": "We want to enable SSO for our workspace, which plan do we need?", "dup": false}
+{"a": "Two hardware tokens arrived damaged, please exchange them", "b": "Where can I buy additional hardware tokens?", "dup": false}
+{"a": "Question about upgrading from Starter to Business plan", "b": "Question about downgrading from Business to Starter plan at renewal", "dup": false}
+{"a": "Parental leave policy for contractors", "b": "Holiday allowance for part-time employees", "dup": false}
+{"a": "Stored XSS in the project description field", "b": "Project description field does not save line breaks", "dup": false}
+{"a": "Cannot log in after enabling two-factor authentication", "b": "Kann ich die Zwei-Faktor-Authentifizierung für das ganze Team erzwingen?", "dup": false, "cross_language": true}
+{"a": "Dashboard down for all users with 503", "b": "Das Dashboard zeigt falsche Zahlen im Monatsbericht", "dup": false, "cross_language": true}
+{"a": "Charged twice for my subscription", "b": "Wie kann ich mein Abonnement kündigen?", "dup": false, "cross_language": true}
+{"a": "CSV export downloads an empty file", "b": "Der CSV-Import bricht bei Umlauten ab", "dup": false, "cross_language": true}
+{"a": "VPN connection drops every ten minutes", "b": "Ich brauche einen VPN-Zugang für einen neuen Mitarbeiter", "dup": false, "cross_language": true}

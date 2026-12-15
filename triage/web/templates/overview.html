@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ticket_table, team_tag %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="sub">{{ stats.total }} tickets received · {{ sources.get('email', 0) }} by email · {{ sources.get('github', 0) }} from GitHub · {{ sources.get('api', 0) }} via API</p>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="stat"><div class="k">Open</div><div class="v">{{ stats.open }}</div><div class="h">routed and assigned</div></div>
+  <a class="stat accent-warn" href="/queues/review"><div class="k">Needs review</div><div class="v">{{ stats.review }}</div><div class="h">team confidence under threshold</div></a>
+  <div class="stat accent-bad"><div class="k">P1 open</div><div class="v">{{ stats.p1 }}</div><div class="h">{{ stats.breached }} past first-response SLA</div></div>
+  <div class="stat"><div class="k">Linked duplicates</div><div class="v">{{ stats.duplicates }}</div><div class="h">{{ stats.overrides }} human corrections saved for retraining</div></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Queues</h2><span class="muted">open tickets per team</span></div>
+  <table class="queues">
+    <thead><tr><th>Team</th><th class="right">Open</th><th class="right">Review</th><th class="right">P1</th><th class="right">SLA breached</th><th>Load</th><th>Assignment</th><th>Members</th></tr></thead>
+    <tbody>
+    {% set maxopen = (queues|map(attribute='open')|max) or 1 %}
+    {% for q in queues %}
+      <tr>
+        <td><a href="/queues/{{ q.team|slug }}">{{ team_tag(q.team) }}</a></td>
+        <td class="right num">{{ q.open }}</td>
+        <td class="right num {{ 'warn-text' if q.review }}">{{ q.review or '·' }}</td>
+        <td class="right num {{ 'bad-text' if q.p1 }}">{{ q.p1 or '·' }}</td>
+        <td class="right num {{ 'bad-text' if q.breached }}">{{ q.breached or '·' }}</td>
+        <td class="loadcell"><span class="load"><span class="t-bg-{{ q.team|slug }}" style="width: {{ (100 * q.open / maxopen)|round|int }}%"></span></span></td>
+        <td class="muted">{{ (strategies.get(q.team) or '—')|replace('_', ' ') }}</td>
+        <td class="members">
+          {% for m in members.get(q.team, []) %}<span class="avatar sm" title="{{ m }}">{{ m|initials }}</span>{% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Latest tickets</h2><a href="/queues/all" class="muted">all tickets</a></div>
+  {{ ticket_table(recent) }}
+</section>
+{% endblock %}

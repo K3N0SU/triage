@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, team_tag, avatar %}
+{% block title %}Duplicate clusters{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Duplicate clusters</h1>
+    <p class="sub">Open tickets grouped when either signal links them: lexical similarity (TF-IDF words and character n-grams) at or above {{ lex }}
+      {% if semantic %}or multilingual sentence-embedding cosine at or above {{ sem }}{% else %}(embedding model not installed, lexical only){% endif %}.
+      Groups are single-link, so A~B and B~C puts A, B and C together.</p>
+  </div>
+</header>
+{% for c in clusters %}
+<section class="card flush cluster">
+  <div class="card-head"><h2>{{ c[0].subject }}</h2><span class="muted">{{ c|length }} tickets · {{ c|map(attribute='team')|unique|list|length }} team{{ 's' if c|map(attribute='team')|unique|list|length != 1 }}</span></div>
+  <table>
+    <tbody>
+    {% for t in c %}
+      <tr>
+        <td class="w-prio">{{ prio(t.priority) }}</td>
+        <td class="subject"><a href="/tickets/{{ t.id }}"><span class="tid">#{{ t.id }}</span> {{ t.subject }}</a>
+          {% if t.duplicate_of_id %}<span class="chip dup">dup of #{{ t.duplicate_of_id }}</span>{% endif %}
+          {% if t.language and t.language not in ('en', 'unknown') %}<span class="chip lang">{{ t.language }}</span>{% endif %}</td>
+        <td>{{ team_tag(t.team) }}</td>
+        <td>{{ avatar(t.assignee) }}</td>
+        <td class="muted nowrap">{{ t.created_at|reltime }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<section class="card"><p class="empty">No duplicate clusters among open tickets.</p></section>
+{% endfor %}
+{% endblock %}

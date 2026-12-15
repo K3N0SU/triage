@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, sla, avatar, team_tag, conf %}
+{% block title %}#{{ t.id }} {{ t.subject }}{% endblock %}
+{% block content %}
+{% set r = t.routing or {} %}
+{% set ex = t.extracted or {} %}
+{% set pred = t.predicted or {} %}
+<header class="page-head ticket-head">
+  <div>
+    <div class="crumbs"><a href="/queues/{{ 'review' if t.status == 'review' else t.team|slug }}">{{ 'Needs review' if t.status == 'review' else t.team }}</a> / #{{ t.id }}</div>
+    <h1>{{ t.subject }}</h1>
+    <div class="headline">
+      {{ prio(t.priority) }}
+      {{ team_tag(t.team) }}
+      <span class="chip">{{ t.category }}</span>
+      <span class="status st-{{ t.status }}">{{ 'needs review' if t.status == 'review' else t.status }}</span>
+      {{ sla(t) }}
+      <span class="muted">from <span class="src src-{{ t.source }}">{{ t.source }}</span> {{ t.requester or '' }} · {{ t.created_at|reltime }}</span>
+    </div>
+  </div>
+  <form method="post" action="/tickets/{{ t.id }}/status" class="actions">
+    {% if not t.first_response_at and t.status != 'resolved' %}<button name="status" value="responded" class="btn">Mark responded</button>{% endif %}
+    {% if t.status != 'resolved' %}<button name="status" value="resolved" class="btn">Resolve</button>
+    {% else %}<button name="status" value="open" class="btn">Reopen</button>{% endif %}
+  </form>
+</header>
+
+{% if t.duplicate_of_id %}
+{% if r.get('duplicate', {}).get('method') == 'semantic' %}
+<div class="banner dup">Possibly the same issue as <a href="/tickets/{{ t.duplicate_of_id }}">#{{ t.duplicate_of_id }} {{ r.get('duplicate', {}).get('subject', '') }}</a>
+  (meaning similarity {{ '%.2f'|format(t.duplicate_score or 0) }}, works across languages). Linked for reference; routed on its own.</div>
+{% else %}
+<div class="banner dup">Near-duplicate of <a href="/tickets/{{ t.duplicate_of_id }}">#{{ t.duplicate_of_id }} {{ r.get('duplicate', {}).get('subject', '') }}</a>
+  (wording similarity {{ '%.2f'|format(t.duplicate_score or 0) }}). Kept with the same team and assignee.</div>
+{% endif %}
+{% endif %}
+{% if t.status == 'review' %}
+<div class="banner review">Calibrated confidence in the team is {{ '%d'|format((pred.get('team', {}).get('confidence', 0) * 100)) }}%: on held-out data, tickets at this score were routed correctly about that often. Below the review threshold, so a person confirms or changes the routing below.</div>
+{% endif %}
+
+<div class="detail">
+  <div class="col-main">
+    <section class="card">
+      <div class="card-head"><h2>Message</h2>
+        {% if ex.get('metadata', {}).get('url') %}<a class="muted" href="{{ ex.metadata.url }}">open on GitHub</a>{% endif %}
+      </div>
+      <div class="body">{{ t.body }}</div>
+      {% if ex.get('metadata', {}).get('attachments') %}
+        <div class="attachments">{% for a in ex.metadata.attachments %}<span class="chip">{{ a }}</span>{% endfor %}</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Extracted</h2><span class="muted">rule-based parser</span></div>
+      <dl class="fields">
+        <dt>Product area</dt>
+        <dd>{% if ex.product_area %}<span class="chip strong">{{ ex.product_area }}</span>
+            {% for a, n in ex.get('product_area_scores', {}).items() if a != ex.product_area %}<span class="chip">{{ a }}</span>{% endfor %}
+            {% else %}<span class="muted">not detected</span>{% endif %}</dd>
+        <dt>Language</dt>
+        <dd>{% set lg = ex.get('language', {}) %}{% if lg.get('code') and lg.code != 'unknown' %}<span class="chip lang">{{ lg.code }}</span> <span class="muted">stopword match {{ '%.0f'|format(lg.confidence * 100) }}%</span>{% else %}<span class="muted">not detected</span>{% endif %}</dd>
+        <dt>Sentiment</dt>
+        <dd><span class="sent sent-{{ ex.sentiment.label }}">{{ ex.sentiment.label }}</span>
+            <span class="muted">score {{ ex.sentiment.score }}{% if ex.sentiment.cues %} · {{ ex.sentiment.cues|join(', ') }}{% endif %}</span></dd>
+        <dt>Operating system</dt>
+        <dd>{% for o in ex.operating_systems %}<span class="chip">{{ o }}</span>{% else %}<span class="muted">—</span>{% endfor %}</dd>
+        <dt>Versions</dt>
+        <dd>{% for v in ex.versions %}<code>{{ v }}</code> {% else %}<span class="muted">—</span>{% endfor %}</dd>
+        <dt>Errors</dt>
+        <dd>{% for e in ex.error_messages %}<code class="err">{{ e }}</code>{% else %}<span class="muted">—</span>{% endfor %}</dd>
+        {% if ex.reproduction_steps %}
+        <dt>Repro steps</dt>
+        <dd><ol class="steps">{% for s in ex.reproduction_steps %}<li>{{ s }}</li>{% endfor %}</ol></dd>
+        {% endif %}
+        {% if ex.get('labels') %}
+        <dt>Labels</dt>
+        <dd>{% for l in ex.labels %}<span class="chip">{{ l }}</span>{% endfor %}</dd>
+        {% endif %}
+      </dl>
+      {% for tr in ex.stack_traces %}
+        <div class="trace-label">Stack trace</div>
+        <pre class="trace">{{ tr }}</pre>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Activity</h2></div>
+      <ol class="timeline">
+        {% for e in t.events %}
+          <li class="ev ev-{{ e.kind }}">
+            <span class="when">{{ e.created_at|reltime }}</span>
+            <span class="what">
+              {% if e.kind == 'created' %}Received via {{ e.detail.source }}
+              {% elif e.kind == 'routed' %}Routed to <b>{{ e.detail.team }}</b> as {{ e.detail.priority }}{% if e.detail.assignee %}, assigned to {{ e.detail.assignee }}{% endif %}{% if e.detail.review %}, held for review{% endif %}
+              {% elif e.kind == 'override' %}<b>{{ e.actor }}</b> set
+                {% for k in ['team', 'priority', 'category', 'assignee'] if e.detail.before[k] != e.detail.after[k] %}{{ k }} {{ e.detail.before[k] or '—' }} → <b>{{ e.detail.after[k] }}</b>{{ ', ' if not loop.last }}{% else %}routing confirmed{% endfor %}
+                {% if e.detail.note %}<span class="note">“{{ e.detail.note }}”</span>{% endif %}
+              {% elif e.kind == 'reply' %}Reply from {{ e.actor }}<div class="reply">{{ e.detail.body }}</div>
+              {% elif e.kind == 'webhook' %}Webhook {{ e.detail.event }} {{ e.detail.status }} after {{ e.detail.attempts }} attempt{{ 's' if e.detail.attempts != 1 }}
+              {% elif e.kind == 'sla_breached' %}<span class="bad-text">First-response SLA breached</span>
+              {% elif e.kind == 'duplicate_linked' %}Near-duplicate <a href="/tickets/{{ e.detail.ticket }}">#{{ e.detail.ticket }}</a> linked (similarity {{ e.detail.score }})
+              {% elif e.kind == 'status' %}{{ e.actor }} changed status {{ e.detail.from }} → {{ e.detail.to }}
+              {% elif e.kind == 'first_response' %}{{ e.actor }} responded
+              {% else %}{{ e.kind }}{% endif %}
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <aside class="col-side">
+    <section class="card why">
+      <div class="card-head"><h2>Why it was routed here</h2></div>
+      {% set changed_by_rule = r.get('set_by_rule', []) %}
+      <ul class="decision">
+        {% for head in ['team', 'priority', 'category'] %}
+          {% set p = pred.get(head, {}) %}
+          <li>
+            <span class="k">{{ head }}</span>
+            <span class="v">{{ t[head] }}</span>
+            <span class="by">
+              {% if t.overridden and t[head] != r.get(head) %}set by a person
+              {% elif head in changed_by_rule and r.get(head) != p.get('label') %}rule (model said {{ p.get('label') }})
+              {% elif head in changed_by_rule %}rule, agrees with model
+              {% elif p.get('source') not in (none, 'model') %}{{ p.source }} second opinion
+              {% else %}model{% endif %}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h3>Matched rules</h3>
+      {% for m in r.get('matched_rules', []) %}
+        <div class="rule">
+          <div class="rule-name"><code>{{ m.name }}</code>
+            {% for k, v in m.changes.items() %}<span class="chip">{% if v is mapping %}{{ k }} → {{ v.to }}{% else %}{{ k }}{% endif %}</span>{% endfor %}
+          </div>
+          {% if m.description %}<div class="muted">{{ m.description }}</div>{% endif %}
+          {% if m.evidence %}<div class="evidence">{{ m.evidence|join(' · ') }}</div>{% endif %}
+        </div>
+      {% else %}
+        <p class="muted small">No rule matched. The routing is the model's prediction.</p>
+      {% endfor %}
+
+      {% if r.get('llm') %}
+        <h3>LLM second opinion</h3>
+        <div class="rule">
+          <div class="rule-name"><code>{{ r.llm.provider }}</code></div>
+          {% if r.llm.error %}<div class="bad-text small">{{ r.llm.error }}</div>{% endif %}
+          {% if r.llm.reason %}<div class="muted">{{ r.llm.reason }}</div>{% endif %}
+          {% for c in r.llm.changed %}<span class="chip">{{ c.field }} {{ c.from }} → {{ c.to }}</span>{% endfor %}
+        </div>
+      {% endif %}
+
+      <h3>Model <span class="muted small">{{ 'TF-IDF + embeddings' if r.get('used_embeddings') else 'TF-IDF' }}, calibrated</span></h3>
+      {% for head in ['team', 'category', 'priority'] %}
+        {% set p = pred.get(head, {}) %}
+        <div class="head">
+          <div class="head-top"><span class="k">{{ head }}</span>{{ conf(p.get('confidence')) }}{% if p.get('raw_confidence') is not none %}<span class="muted small" title="top class probability before calibration">raw {{ '%.0f'|format(p.raw_confidence * 100) }}%</span>{% endif %}</div>
+          <div class="probs">
+            {% for label, v in (p.get('probabilities', {})|dictsort(by='value', reverse=true))[:3] %}
+              <div class="prob {{ 'top' if loop.first }}">
+                <span class="label">{{ label }}</span>
+                <span class="bar"><span style="width: {{ (v * 100)|round|int }}%"></span></span>
+                <span class="num">{{ '%.0f'|format(v * 100) }}%</span>
+              </div>
+            {% endfor %}
+          </div>
+          {% if p.get('top_features') %}
+          <div class="features" title="n-grams in this ticket that pushed the model toward {{ p.label }}">
+            {% for f, w in p.top_features %}<span class="feat">{{ f }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <h3>Assignment</h3>
+      <p class="small">
+        {% set a = r.get('assignment', {}) %}
+        {{ avatar(t.assignee) }}
+        <span class="muted">{% if a.get('strategy') %}via {{ a.strategy|replace('_', ' ') }}{% endif %}{% if a.get('note') %} · {{ a.note }}{% endif %}{% if t.status == 'review' %} · waits for review{% endif %}</span>
+      </p>
+      {% if duplicates %}
+        <h3>Duplicates of this ticket</h3>
+        {% for d in duplicates %}<div class="small"><a href="/tickets/{{ d.id }}">#{{ d.id }} {{ d.subject }}</a> <span class="muted">{{ '%.2f'|format(d.duplicate_score or 0) }}</span></div>{% endfor %}
+      {% endif %}
+      <h3>Audit trail <a class="muted small" href="/api/tickets/{{ t.id }}/audit">JSON</a></h3>
+      <ul class="audit-list">
+        {% for d in audit %}
+          <li><code class="hash" title="{{ d.hash }}">{{ d.hash[:8] }}</code>
+            <span>{{ d.kind }} by {{ d.actor }}: {{ d.decision.team }}, {{ d.decision.priority }}{% if d.decision.status == 'review' %}, review{% endif %}</span>
+            <span class="muted small">{{ d.created_at|reltime }}</span></li>
+        {% else %}<li class="muted">No decisions recorded.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="card override">
+      <div class="card-head"><h2>{{ 'Review' if t.status == 'review' else 'Re-route' }}</h2></div>
+      <form method="post" action="/tickets/{{ t.id }}/override">
+        <label>Team
+          <select name="team">{% for o in choices.team %}<option {{ 'selected' if o == t.team }}>{{ o }}</option>{% endfor %}</select>
+        </label>
+        <div class="row">
+          <label>Priority
+            <select name="priority">{% for o in ['P1', 'P2', 'P3'] %}<option {{ 'selected' if o == t.priority }}>{{ o }}</option>{% endfor %}</select>
+          </label>
+          <label>Category
+            <select name="category">{% for o in choices.category %}<option {{ 'selected' if o == t.category }}>{{ o }}</option>{% endfor %}</select>
+          </label>
+        </div>
+        <label>Note <input name="note" placeholder="optional, kept in the activity log"></label>
+        <button class="btn primary">{{ 'Confirm routing' if t.status == 'review' else 'Save' }}</button>
+        <p class="muted small">Saved as a labelled example for the next retraining run.</p>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, team_tag, avatar %}
+{% block title %}SLA risk{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>SLA risk</h1>
+    <p class="sub">Open tickets without a first response, ranked by the chance the response comes after the deadline.
+      Estimate: queue position in the assignee's list (ordered by deadline) times the team's median response time over the last 30 days,
+      or a per-priority default when there are fewer than 5 responses. A heuristic, not a trained model. {{ low }} low-risk ticket{{ 's' if low != 1 }} hidden.</p>
+  </div>
+</header>
+<section class="card flush">
+  {% if rows %}
+  <table>
+    <thead><tr><th class="w-prio"></th><th>Ticket</th><th>Team</th><th>Assignee</th><th class="right">Ahead</th><th class="right">Expected wait</th><th class="right">Time left</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for t, r in rows %}
+      <tr data-ticket="{{ t.id }}">
+        <td>{{ prio(t.priority) }}</td>
+        <td class="subject"><a href="/tickets/{{ t.id }}"><span class="tid">#{{ t.id }}</span> {{ t.subject }}</a></td>
+        <td>{{ team_tag(t.team) }}</td>
+        <td>{{ avatar(t.assignee) }}</td>
+        <td class="right num">{{ r.ahead }}</td>
+        <td class="right num" title="{{ r.handling_minutes }} min per ticket ({{ r.handling_source }})">{{ (r.expected_wait_minutes * 60)|duration }}</td>
+        <td class="right num nowrap {{ 'bad-text' if r.minutes_left <= 0 }}">{{ 'overdue ' if r.minutes_left <= 0 }}{{ (r.minutes_left * 60)|duration }}</td>
+        <td><span class="risk risk-{{ r.level }}"><span class="bar"><span style="width: {{ (r.risk * 100)|round|int }}%"></span></span>{{ r.level }} · {{ (r.risk * 100)|round|int }}%</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">Nothing at risk right now.</p>{% endif %}
+</section>
+{% endblock %}

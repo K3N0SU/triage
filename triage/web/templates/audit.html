@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import team_tag, prio %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p class="sub">Every routing decision, automatic or human, with the model version, the SHA-256 of the rules and teams files, the input hash,
+      confidences and matched rules. Each record hashes the one before it, so editing or deleting an old record breaks the chain.</p>
+  </div>
+  <div class="chainstate {{ 'ok' if chain.ok else 'bad' }}">
+    {% if chain.ok %}Chain verified · {{ chain.checked }} records{% else %}Chain broken at record {{ chain.first_bad_id }}: {{ chain.reason }}{% endif %}
+  </div>
+</header>
+<section class="card flush">
+  <table class="audit">
+    <thead><tr><th>#</th><th>When</th><th>Ticket</th><th>Kind</th><th>By</th><th>Decision</th><th>Basis</th><th>Hash</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="num muted">{{ r.id }}</td>
+        <td class="nowrap muted">{{ r.created_at|reltime }}</td>
+        <td class="subject"><a href="/tickets/{{ r.ticket_id }}"><span class="tid">#{{ r.ticket_id }}</span> {{ (subjects.get(r.ticket_id) or '')|truncate(48) }}</a></td>
+        <td><span class="chip {{ 'human' if r.kind != 'auto' }}">{{ r.kind }}</span></td>
+        <td>{{ r.actor }}</td>
+        <td class="nowrap">{{ prio(r.decision.priority) }} {{ team_tag(r.decision.team) }}{% if r.decision.status == 'review' %} <span class="chip review">review</span>{% endif %}</td>
+        <td class="small muted">
+          {% if r.context.confidence and r.context.confidence.team is not none %}team conf {{ '%.2f'|format(r.context.confidence.team) }}{% endif %}
+          {% if r.context.matched_rules %}· {{ r.context.matched_rules|join(', ') }}{% endif %}
+          {% if r.context.changed %}· changed {{ r.context.changed|join(', ') }}{% endif %}
+          {% if r.context.original %}· follows #{{ r.context.original }}{% endif %}
+        </td>
+        <td><code class="hash" title="{{ r.hash }} (prev {{ r.prev_hash }})">{{ r.hash[:10] }}</code></td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="empty">No decisions recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

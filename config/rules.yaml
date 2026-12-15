@@ -1,0 +1,68 @@
+
+llm_fallback_below: 0.50
+
+rules:
+  - name: security-report
+    description: Possible vulnerability, breach or credential exposure. Always Security, always P1.
+    when:
+      any_keywords: [vulnerability, vulnerabilities, cve, exploit, xss, "sql injection", csrf, rce,
+                     "remote code execution", "data breach", breach, "security issue", "security incident",
+                     "leaked credentials", "leaked password", "exposed credentials", "api key exposed", "account takeover",
+                     phishing, malware, ransomware, "unauthorized access", "privilege escalation"]
+    then:
+      team: Security
+      priority: P1
+      tags: [security]
+    stop: true
+
+  - name: outage-escalation
+    description: Reports of a service being down for many users are P1 regardless of the model.
+    when:
+      any_keywords: [outage, "is down", "service down", "site down", "all users", "production down",
+                     "nobody can", "cannot access anything", "502", "503"]
+      none_keywords: [scheduled, planned, "maintenance window"]
+    then:
+      priority: P1
+      tags: [outage]
+
+  - name: payment-dispute
+    description: Chargebacks and double charges belong to Billing even if worded like a technical problem.
+    when:
+      any_keywords: [chargeback, "charged twice", "double charged", "duplicate charge"]
+    then:
+      team: Billing and Payments
+      tags: [billing]
+
+  - name: feature-request-from-github
+    description: GitHub issues labelled as enhancements are change requests with low priority.
+    when:
+      source: [github]
+      labels_any: [enhancement, "feature request", feature]
+    then:
+      category: Change
+      priority: P3
+
+  - name: crash-with-trace
+    description: Tickets carrying a stack trace go to engineering-facing technical support.
+    when:
+      has_stack_trace: true
+      none_keywords: [invoice, refund, payment]
+    then:
+      team: Technical Support
+      tags: [has-trace]
+
+  - name: upset-customer-bump
+    description: Clearly upset customers are not left at the lowest priority.
+    when:
+      sentiment: [negative]
+      predicted_priority: [P3]
+    then:
+      priority: P2
+      tags: [upset]
+
+  - name: low-confidence-review
+    description: The model is more likely wrong than right about the team. A person confirms before it is assigned.
+    when:
+      team_confidence_below: 0.50
+    then:
+      review: true

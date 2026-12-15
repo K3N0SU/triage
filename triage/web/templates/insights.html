@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Model health{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Model health</h1>
+    <p class="sub">Model <code>{{ model_version }}</code>, trained on {{ info.get('fit_size', '?') }} tickets. Drift compares the labels the model predicted on
+      tickets from the last {{ days }} days with the training label mix (alert at Jensen-Shannon distance ≥ {{ js_alert }} or PSI ≥ {{ psi_alert }}, minimum 20 tickets).</p>
+  </div>
+  <div class="seg">
+    {% for d in (1, 7, 30) %}<a href="?days={{ d }}" class="{{ 'on' if days == d }}">{{ d }}d</a>{% endfor %}
+  </div>
+</header>
+
+<section class="stats">
+  <div class="stat {{ 'accent-bad' if rep.alert }}"><div class="k">Drift</div><div class="v">{{ 'alert' if rep.alert else ('ok' if rep.enough_data else 'too few') }}</div><div class="h">{{ rep.n }} tickets in window</div></div>
+  <div class="stat"><div class="k">Mean team confidence</div><div class="v">{{ '%.2f'|format(rep.mean_confidence) if rep.mean_confidence is not none else '–' }}</div><div class="h">held-out test: {{ '%.2f'|format(rep.reference_confidence) if rep.reference_confidence is not none else '–' }}</div></div>
+  <div class="stat accent-warn"><div class="k">Sent to review</div><div class="v">{{ '%d%%'|format(rep.review_rate * 100) if rep.review_rate is not none else '–' }}</div><div class="h">calibrated team confidence below threshold</div></div>
+  <div class="stat"><div class="k">Human corrections</div><div class="v">{{ '%d%%'|format(rep.override_rate * 100) if rep.override_rate is not none else '–' }}</div><div class="h">of tickets in window</div></div>
+</section>
+
+<section class="grid2">
+{% for head, h in rep.heads.items() %}
+  <div class="card{{ ' wide' if head == 'team' }}">
+    <div class="card-head"><h2>{{ head|capitalize }}</h2>
+      <span class="{{ 'bad-text' if h.alert else 'muted' }}">JS {{ '%.3f'|format(h.js) }} · PSI {{ '%.3f'|format(h.psi) }}{{ ' · drift' if h.alert }}</span></div>
+    <table class="dist">
+      <thead><tr><th>Label</th><th>Training</th><th>Last {{ days }}d</th><th class="right">Δ</th></tr></thead>
+      <tbody>
+      {% set keys = (h.reference.keys()|list + h.current.keys()|list)|unique|list %}
+      {% for k in keys|sort(attribute=None) %}
+        {% set r = h.reference.get(k, 0) %}{% set c = h.current.get(k, 0) %}
+        <tr>
+          <td>{{ k }}</td>
+          <td class="distcell"><span class="dbar ref" style="width: {{ (r * 100 * 2.2)|round|int if r * 220 < 100 else 100 }}%"></span><span class="num">{{ '%.0f'|format(r * 100) }}%</span></td>
+          <td class="distcell"><span class="dbar cur" style="width: {{ (c * 100 * 2.2)|round|int if c * 220 < 100 else 100 }}%"></span><span class="num">{{ '%.0f'|format(c * 100) }}%</span></td>
+          <td class="right num {{ 'bad-text' if (c - r)|abs > 0.15 }}">{{ '%+.0f'|format((c - r) * 100) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endfor %}
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <div class="card-head"><h2>Held-out metrics</h2><span class="muted">{{ info.get('split', '') }}</span></div>
+    <table>
+      <thead><tr><th>Head</th><th class="right">Macro F1</th><th class="right">Accuracy</th><th class="right">Majority F1</th><th class="right">ECE raw → calibrated</th></tr></thead>
+      <tbody>
+      {% for head, m in metrics.items() %}
+        <tr><td>{{ head|capitalize }}</td><td class="right num">{{ '%.3f'|format(m.macro_f1) }}</td><td class="right num">{{ '%.3f'|format(m.accuracy) }}</td>
+          <td class="right num muted">{{ '%.3f'|format(m.baseline_macro_f1) }}</td>
+          <td class="right num">{{ '%.3f'|format(m.get('ece_raw', 0)) }} → {{ '%.3f'|format(m.get('ece_calibrated', 0)) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Languages</h2><span class="muted">detected, last {{ days }}d</span></div>
+    <table>
+      <tbody>
+      {% for lang, n in rep.language_mix.items() %}
+        <tr><td><span class="chip lang">{{ lang }}</span></td><td class="right num">{{ n }}</td>
+          <td class="muted">{% set pl = metrics.get('team', {}).get('per_language', {}).get(lang) %}{% if pl %}test team macro F1 {{ '%.3f'|format(pl.macro_f1) }} (n={{ pl.n }}){% else %}no test data for this language{% endif %}</td></tr>
+      {% else %}<tr><td class="empty">No tickets in window.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

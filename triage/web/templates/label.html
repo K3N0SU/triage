@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, team_tag, conf %}
+{% block title %}Label next{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Label next</h1>
+    <p class="sub">Open tickets nobody has confirmed yet, most informative first (margin sampling: the smaller the gap between the
+      model's top two teams, the more a human label teaches it). Confirming or correcting a ticket stores a training example;
+      <code>python scripts/train.py --feedback</code> folds them into the next model. In the offline simulation in
+      <code>docs/experiments.md</code> this ordering did not beat random picks for training, so treat it as a worklist of uncertain tickets.</p>
+  </div>
+</header>
+<section class="card flush">
+  {% if rows %}
+  <table>
+    <thead><tr><th class="w-prio"></th><th>Ticket</th><th>Predicted team</th><th>Runner-up</th><th>Confidence</th><th>Informativeness</th></tr></thead>
+    <tbody>
+    {% for t, score in rows %}
+      {% set probs = (t.predicted.team.probabilities if t.predicted and t.predicted.team else {}) %}
+      {% set ranked = probs|dictsort(by='value', reverse=True) %}
+      <tr>
+        <td>{{ prio(t.priority) }}</td>
+        <td class="subject"><a href="/tickets/{{ t.id }}"><span class="tid">#{{ t.id }}</span> {{ t.subject }}</a>
+          {% if t.status == 'review' %}<span class="chip review">review</span>{% endif %}</td>
+        <td>{{ team_tag(t.predicted.team.label if t.predicted and t.predicted.team else t.team) }}</td>
+        <td class="muted">{% if ranked|length > 1 %}{{ ranked[1][0] }} <span class="num">{{ '%.2f'|format(ranked[1][1]) }}</span>{% endif %}</td>
+        <td>{{ conf(t.predicted.team.confidence if t.predicted and t.predicted.team else none) }}</td>
+        <td><span class="risk risk-{{ 'high' if score > 0.8 else 'medium' if score > 0.5 else 'low' }}"><span class="bar"><span style="width: {{ (score * 100)|round|int }}%"></span></span>{{ '%.2f'|format(score) }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">Every open ticket has been confirmed by a person.</p>{% endif %}
+</section>
+{% endblock %}

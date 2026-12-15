@@ -1,0 +1,41 @@
+
+sla_minutes:
+  P1: 60
+  P2: 480
+  P3: 2880
+
+teams:
+  Technical Support:
+    strategy: least_loaded
+    members: [Priya Raman, Tom Okafor, Lena Fischer, Marco Bianchi]
+  Product Support:
+    strategy: least_loaded
+    members: [Aisha Bello, Daniel Kim, Sofia Novak]
+  Customer Service:
+    strategy: round_robin
+    members: [Grace Liu, Omar Haddad, Julia Santos]
+  IT Support:
+    strategy: round_robin
+    members: [Ben Carter, Mei Tanaka]
+  Billing and Payments:
+    strategy: round_robin
+    members: [Hannah Weiss, Luis Ortega]
+  Returns and Exchanges:
+    strategy: round_robin
+    members: [Chloe Martin]
+  Service Outages and Maintenance:
+    strategy: least_loaded
+    members: [Ravi Shah, Elena Petrova]
+  Sales and Pre-Sales:
+    strategy: round_robin
+    members: [Noah Fischer, Amara Nwosu]
+  Human Resources:
+    strategy: round_robin
+    members: [Karen Doyle]
+  General Inquiry:
+    strategy: round_robin
+    members: [Sam Patel]
+  Security:
+    strategy: round_robin
+    capacity: 25
+    members: [Ivy Chen, Felix Braun]
